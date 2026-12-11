@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Puka Puka Fight Coach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">🐢</span><div><h1>Puka Puka Coach</h1><div class="sub">Best-move guide for Puka Puka Fight</div></div></div>
+  <div class="hgroup">
+    <label class="field">Board
+      <select id="sizeSel">
+        <option value="4x3">4 × 3 (standard)</option>
+        <option value="4x4">4 × 4</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </label>
+    <span id="customSize" class="field" hidden>
+      <input id="colsIn" type="number" min="3" max="6" value="4"> cols ×
+      <input id="rowsIn" type="number" min="3" max="5" value="4"> rows
+      <button id="applySize" class="btn sm">Apply</button>
+    </span>
+    <label class="field">Think
+      <select id="timeSel">
+        <option value="700">0.7 s</option>
+        <option value="1500" selected>1.5 s</option>
+        <option value="3000">3 s</option>
+        <option value="6000">6 s</option>
+        <option value="12000">12 s</option>
+      </select>
+    </label>
+    <label class="toggle" title="Never suggest a move that repeats a position (a draw), even if it's slightly worse"><input type="checkbox" id="avoidDrawChk"><span></span> Avoid draws</label>
+  </div>
+</header>
+
+<main>
+  <!-- ============ Screen capture ============ -->
+  <section class="card" id="feedPanel">
+    <div class="cardHead"><h2>📺 Screen feed</h2><span id="feedPill" class="pill off">offline</span></div>
+    <div class="steps">
+      <button id="capBtn" class="btn primary">📺 Share screen</button>
+    </div>
+    <div id="feedWrap">
+      <canvas id="feed" width="640" height="300"></canvas>
+      <div id="feedHint"><span>Click <b>Share screen</b> and pick the AirServer window. The board and pieces are found automatically.</span></div>
+    </div>
+    <div class="row between">
+      <div class="row">
+        <label class="toggle" title="Play the moves seen on screen on the board on the right"><input type="checkbox" id="followChk" checked><span></span> Follow the game</label>
+        <label class="toggle" title="Keep finding the board when the camera moves or zooms"><input type="checkbox" id="trackChk" checked><span></span> Track camera</label>
+      </div>
+      <div class="row">
+        <button id="restartBtn" class="btn sm" title="Clear the board and read the position from the screen again. Key: R">⟲ Restart</button>
+        <button id="readNowBtn" class="btn sm" disabled title="Take the position and recruits from the screen right now. Key: B">📷 Read board</button>
+        <button id="calBtn" class="btn sm" disabled title="Look for the board again (click again if the yellow grid is off)">🔄 Find board</button>
+        <button id="acceptReadBtn" class="btn sm warn" hidden title="Replace the board on the right with what the camera reads">Use read board</button>
+      </div>
+    </div>
+    <div id="visionStatus" class="status"></div>
+    <canvas id="rectified" width="200" height="160" hidden></canvas>
+    <details class="help">
+      <summary>How it works</summary>
+      <ol>
+        <li><b>Share screen</b>: choose AirServer. Its title bar is cropped off and the board is found automatically, even when the camera zooms or turns.</li>
+        <li>Pieces are read from the coloured marks on the tiles (blue = you, orange = opponent; the marks show where each piece can move). No training needed.</li>
+        <li>Start a game: the app follows each move from the starting position and shows the best reply. A new game is noticed automatically.</li>
+        <li>New game not picked up? <b>⟲ Restart</b> clears the board and reads the position from the screen again (standard opening or a custom stage); <b>📷 Read board</b> takes the position from the screen now.</li>
+        <li>The board on the right only changes from what's read on screen; you can't move pieces on it. Still out of sync? <b>📷 Read board</b>, or <b>Use read board</b> when it's offered. If the yellow grid is off, click <b>🔄 Find board</b> (again if needed).</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ Board ============ -->
+  <section class="card" id="boardPanel">
+    <div id="banner" hidden></div>
+    <div class="turnRow"><span id="turnPill" class="pill"></span></div>
+    <div class="boardRow">
+      <div id="evalbar"><div id="evalFill"></div><span id="evalBarText"></span></div>
+      <div class="boardCol">
+        <div class="hand" id="handB"></div>
+        <svg id="board"></svg>
+        <div class="hand" id="handA"></div>
+      </div>
+    </div>
+    <!-- Duolingo-style feedback banner -->
+    <div id="feedback" class="feedback" hidden>
+      <div class="fbIcon"></div>
+      <div class="fbText"><div class="fbTitle"></div><div class="fbBody"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ Analysis ============ -->
+  <section class="card" id="analysisPanel">
+    <div class="evalHead">
+      <div id="evalBig">–</div>
+      <div id="engineInfo" class="small"></div>
+    </div>
+    <div id="thinkBar"><div></div></div>
+    <h3>Top moves</h3>
+    <div id="lines"></div>
+    <h3>Moves</h3>
+    <div id="moveList"></div>
+    <div id="comment"></div>
+  </section>
+</main>
+
+<script src="engine.js"></script>
+<script src="vision.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
