@@ -102,7 +102,7 @@ function onWorker(e) {
 }
 function needs(key) { const a = S.anal.get(key); return !a || !a.done; }
 function pump() {
-  if (S.mode !== 'play' || isBlank(currentPos())) return;
+  if (isBlank(currentPos())) return;
   const ps = positions();
   let target = null;
   if (!gameStatus(S.cursor) && needs(E.posKey(ps[S.cursor]))) target = { i: S.cursor, current: true };
@@ -239,9 +239,9 @@ function renderBoard() {
   const vw = ML + W * CS + MR, vh = MT + H * CS + MB;
   svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
   svg.setAttribute('width', vw); svg.setAttribute('height', vh);
-  const last = S.cursor > 0 && S.mode === 'play' ? S.moves[S.cursor - 1].m : null;
+  const last = S.cursor > 0 ? S.moves[S.cursor - 1].m : null;
   let targets = new Set();
-  if (S.sel && S.mode === 'play') {
+  if (S.sel) {
     for (const m of E.legalMoves(p)) {
       const from = m >> 8;
       if (S.sel.sq !== undefined && from === S.sel.sq) targets.add(m & 255);
@@ -273,7 +273,7 @@ function renderBoard() {
       ? `<circle cx="${cx(t)}" cy="${cy(t)}" r="40" fill="none" stroke="rgba(28,176,246,.7)" stroke-width="5" pointer-events="none"/>`
       : `<circle cx="${cx(t)}" cy="${cy(t)}" r="12" fill="rgba(28,176,246,.55)" pointer-events="none"/>`;
   }
-  if (S.mode === 'play' && !isBlank(p) && !gameStatus(S.cursor)) {
+  if (!isBlank(p) && !gameStatus(S.cursor)) {
     const a = S.anal.get(E.posKey(p));
     if (a && a.lines.length) {
       if (S.hoverLine > 0 && a.lines[S.hoverLine]) s += arrowSVG(a.lines[S.hoverLine].move, '#1cb0f6', 11, 'mC');
@@ -284,13 +284,13 @@ function renderBoard() {
   renderHands();
   const st = gameStatus(S.cursor);
   const banner = $('banner');
-  if (st && S.mode === 'play') {
+  if (st) {
     banner.hidden = false;
     banner.textContent = st.winner === 0 ? `🤝 Draw: ${st.reason}` : st.winner === 1 ? `🏆 You win! ${st.reason}` : `🌊 Opponent wins: ${st.reason}`;
   } else banner.hidden = true;
   const tp = $('turnPill');
   tp.className = 'pill ' + (isBlank(p) ? '' : p.stm === 1 ? 'blue' : 'orange');
-  tp.textContent = isBlank(p) ? 'Waiting for the board on screen…' : p.stm === 1 ? 'Your turn (blue)' : "Opponent's turn (orange)";
+  tp.textContent = isBlank(p) ? (S.mode === 'edit' ? 'Custom layout: place both leaders' : 'Waiting for the board on screen…') : S.mode === 'edit' ? (p.stm === 1 ? 'Custom layout · blue to move' : 'Custom layout · orange to move') : p.stm === 1 ? 'Your turn (blue)' : "Opponent's turn (orange)";
 }
 
 function renderHands() {
@@ -315,7 +315,7 @@ function renderAnalysis() {
   const p = currentPos(), i = S.cursor, a = S.anal.get(E.posKey(p));
   if (isBlank(p)) {
     $('evalBig').textContent = '–'; $('engineInfo').textContent = ''; $('evalFill').style.height = '50%'; $('evalBarText').textContent = '';
-    $('lines').innerHTML = '<div class="small">Waiting for the board on screen…</div>'; return;
+    $('lines').innerHTML = `<div class="small">${S.mode === 'edit' ? 'Place both leaders to see the best moves.' : 'Waiting for the board on screen…'}</div>`; return;
   }
   const sA = blueScore(i), st = gameStatus(i);
   $('evalBig').textContent = st ? (st.winner === 0 ? 'Draw' : st.winner === 1 ? 'You won' : 'Opponent won') : fmtBlue(sA, true);
@@ -365,7 +365,7 @@ function renderMoveList() {
 function renderFeedback() {
   const fb = $('feedback');
   const i = S.cursor - 1;
-  if (S.mode !== 'play' || i < 0) { fb.hidden = true; return; }
+  if (i < 0) { fb.hidden = true; return; }
   const mv = S.moves[i], g = grade(i);
   const icon = fb.querySelector('.fbIcon'), title = fb.querySelector('.fbTitle'), body = fb.querySelector('.fbBody');
   fb.hidden = false;
@@ -452,16 +452,19 @@ let pendingRead = null, pendingHands = null;
 let stageStart = (() => { try { return JSON.parse(localStorage.getItem('puka.stageStart') || 'null'); } catch { return null; } })();
 function setStageStart(pos) { stageStart = E.clonePos(pos); localStorage.setItem('puka.stageStart', JSON.stringify(stageStart)); }
 function readBoardNow() {
-  if (!vision.Hm) { setVStatus('Share the screen first, and wait for the board to be found.', 'warn'); return; }
+  if (S.mode === 'edit') stopCustom(false);
+  if (!vision.Hm) { setVStatus('Share the screen first, and wait for the board to be found.', 'warn'); return false; }
   const r = vision.markRead(), hands = vision.readHands(), dec = r && hands && vision.decodePosition(r, hands);
-  if (!dec) { setVStatus("Couldn't read a sensible position (check the yellow grid sits on the board).", 'warn'); return; }
+  if (!dec) { setVStatus("Couldn't read a sensible position (check the yellow grid sits on the board).", 'warn'); return false; }
   newGame({ W: S.W, H: S.H, cells: dec.cells, hands: [{ ...dec.hands[0] }, { ...dec.hands[1] }], stm: 1 });
   follow.synced = true; follow.key = null; follow.count = 0;
   setVStatus('Position read from the screen ✔', 'ok');
+  return true;
 }
 $('readNowBtn').onclick = readBoardNow;
 $('restartBtn').onclick = () => {
   // clear the board; following then fills it in from the screen (standard opening or a custom stage)
+  if (S.mode === 'edit') stopCustom(false);
   newGame(emptyStart()); follow.synced = false; follow.syncCount = 0; follow.startCount = 0; follow.decCount = 0; follow.key = null; follow.count = 0; follow.avg = null;
   setVStatus(vision.Hm ? 'Board cleared. Reading the position from the screen…' : 'Board cleared. Share the screen to read the position.', 'ok');
 };
@@ -593,11 +596,105 @@ function followTick() {
   setVStatus('Seen on screen: ' + strs.join(', then '), 'ok');
 }
 
+// ---------------- custom layout ----------------
+// Pauses screen reading (followTick only runs in 'play' mode) so the board can be set up by hand.
+// Cancel goes back to the screen and replaces the board with what's detected there.
+const PALETTE = ['move', 'erase', 1, 2, 3, 4, 5, -1, -2, -3, -4, -5];
+function renderEditUI() {
+  const on = S.mode === 'edit';
+  $('editBar').hidden = !on; $('customBtn').hidden = on;
+  $('boardPanel').classList.toggle('editing', on);
+  if (!on) return;
+  $('palette').innerHTML = PALETTE.map(b => {
+    const cls = b === S.brush ? ' on' : '';
+    if (b === 'move') return `<div class="hp tool${cls}" data-brush="move" title="Move a piece (legal moves are played)">✋</div>`;
+    if (b === 'erase') return `<div class="hp erase${cls}" data-brush="erase" title="Clear a tile">🧽</div><span class="sep"></span>`;
+    const t = Math.abs(b), side = b > 0 ? 1 : -1;
+    return `<div class="hp ${side > 0 ? 'A' : 'B'}${t === 5 ? ' gold' : ''}${cls}" data-brush="${b}" title="${side > 0 ? 'Blue' : 'Orange'} ${NAME[t]}">${pieceIcon(t, side, 38)}</div>` + (b === 5 ? '<span class="sep"></span>' : '');
+  }).join('');
+  const stm = currentPos().stm;
+  $('stmSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.stm === stm));
+}
+function setEditPos(q) { S.start = q; S.moves = []; S.cursor = 0; S.sel = null; S.hoverLine = -1; saveGame(); renderAll(); renderEditUI(); pump(); }
+function startCustom() {
+  S.mode = 'edit'; S.brush = 'move'; S.sel = null;
+  follow.key = null; follow.count = 0; follow.unsure = 0; follow.decCount = 0; $('acceptReadBtn').hidden = true;
+  if (isBlank(currentPos())) setEditPos(standardStart(S.W, S.H));
+  renderEditUI(); renderAll(); pump();
+  setVStatus('⏸ Screen reading paused (custom layout). Press Cancel under the board to go back to the screen.', 'warn');
+}
+function stopCustom(readScreen) {
+  S.mode = 'play'; S.sel = null;
+  follow.key = null; follow.count = 0; follow.unsure = 0; follow.decCount = 0; follow.startCount = 0; follow.avg = null;
+  renderEditUI();
+  if (readScreen) {
+    if (vision.Hm && readBoardNow()) { follow.synced = false; follow.syncCount = 0; }   // following double-checks the read
+    else {
+      newGame(emptyStart()); follow.synced = false; follow.syncCount = 0;
+      setVStatus(vision.Hm ? 'Back to the screen. Reading the position…' : 'Back to the screen. Share the screen to read the position.', 'ok');
+    }
+  }
+  renderAll(); pump();
+}
+$('customBtn').onclick = startCustom;
+$('editCancel').onclick = () => stopCustom(true);
+$('editStd').onclick = () => setEditPos(standardStart(S.W, S.H));
+$('editClear').onclick = () => setEditPos(E.emptyPos(S.W, S.H));
+$('stmSeg').onclick = e => { const b = e.target.closest('[data-stm]'); if (!b) return; const q = E.clonePos(currentPos()); q.stm = +b.dataset.stm; setEditPos(q); };
+$('palette').onclick = e => { const b = e.target.closest('[data-brush]'); if (!b) return; const v = b.dataset.brush; S.brush = /^-?\d+$/.test(v) ? +v : v; S.sel = null; renderEditUI(); renderBoard(); };
+function boardSq(e) {
+  const svg = $('board'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const x = (e.clientX - r.left) / r.width * vb.width, y = (e.clientY - r.top) / r.height * vb.height;
+  const c = Math.floor((x - ML) / CS), row = Math.floor((y - MT) / CS);
+  return c >= 0 && c < S.W && row >= 0 && row < S.H ? row * S.W + c : -1;
+}
+$('board').addEventListener('click', e => {
+  if (S.mode !== 'edit') return;
+  const sq = boardSq(e); if (sq < 0) { if (S.sel) { S.sel = null; renderAll(); } return; }
+  const p = currentPos(), q = E.clonePos(p);
+  if (S.brush === 'erase') { if (q.cells[sq]) { q.cells[sq] = 0; setEditPos(q); } return; }
+  if (typeof S.brush === 'number') {
+    const v = S.brush;
+    if (Math.abs(v) === 1) q.cells = q.cells.map(x => x === v ? 0 : x);   // one leader per side: move it
+    q.cells[sq] = v; setEditPos(q); return;
+  }
+  // move tool
+  if (S.sel) {
+    const legal = E.legalMoves(p);
+    if (S.sel.drop) {
+      const m = ((100 + S.sel.drop) << 8) | sq;
+      if (legal.includes(m) && !gameStatus(S.cursor)) { playMove(m); renderEditUI(); }
+      else { S.sel = null; renderAll(); }
+      return;
+    }
+    const from = S.sel.sq;
+    if (from === sq) { S.sel = null; renderAll(); return; }
+    const m = (from << 8) | sq;
+    if (legal.includes(m) && !gameStatus(S.cursor)) { playMove(m); renderEditUI(); return; }
+    [q.cells[sq], q.cells[from]] = [q.cells[from], q.cells[sq]]; setEditPos(q); return;   // not a legal move: just relocate it (swap if taken)
+  }
+  if (p.cells[sq]) { S.sel = { sq }; renderAll(); }
+});
+$('board').addEventListener('contextmenu', e => {
+  if (S.mode !== 'edit') return;
+  e.preventDefault();
+  const sq = boardSq(e); if (sq < 0) return;
+  const q = E.clonePos(currentPos()); if (q.cells[sq]) { q.cells[sq] = 0; setEditPos(q); }
+});
+for (const id of ['handA', 'handB']) $(id).addEventListener('click', e => {
+  if (S.mode !== 'edit') return;
+  const hp = e.target.closest('.hp'); if (!hp) return;
+  const side = +hp.dataset.side, t = +hp.dataset.t, hi = side === 1 ? 0 : 1, pm = e.target.closest('[data-pm]');
+  if (pm) { const q = E.clonePos(currentPos()); q.hands[hi][t] = Math.max(0, Math.min(2, (q.hands[hi][t] || 0) + +pm.dataset.pm)); setEditPos(q); return; }
+  const p = currentPos();
+  if (p.stm === side && p.hands[hi][t] > 0) { S.brush = 'move'; S.sel = S.sel && S.sel.drop === t ? null : { drop: t }; renderEditUI(); renderAll(); }
+});
+
 // ---------------- boot ----------------
 S.timeMs = +(localStorage.getItem('puka.time') || 1500); $('timeSel').value = String(S.timeMs);
 S.avoidDraw = $('avoidDrawChk').checked = localStorage.getItem('puka.avoidDraw') === '1';
 if (!restoreGame()) { S.start = emptyStart(); }
-S.mode = 'play'; S.sel = null;
+S.mode = 'play'; S.sel = null; renderEditUI();
 $('sizeSel').value = S.W === 4 && S.H === 3 ? '4x3' : S.W === 4 && S.H === 4 ? '4x4' : 'custom';
 $('customSize').hidden = $('sizeSel').value !== 'custom';
 $('colsIn').value = S.W; $('rowsIn').value = S.H;

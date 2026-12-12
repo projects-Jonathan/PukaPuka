@@ -69,7 +69,7 @@
         <li>Pieces are read from the coloured marks on the tiles (blue = you, orange = opponent; the marks show where each piece can move). No training needed.</li>
         <li>Start a game: the app follows each move from the starting position and shows the best reply. A new game is noticed automatically.</li>
         <li>New game not picked up? <b>⟲ Restart</b> clears the board and reads the position from the screen again (standard opening or a custom stage); <b>📷 Read board</b> takes the position from the screen now.</li>
-        <li>The board on the right only changes from what's read on screen; you can't move pieces on it. Still out of sync? <b>📷 Read board</b>, or <b>Use read board</b> when it's offered. If the yellow grid is off, click <b>🔄 Find board</b> (again if needed).</li>
+        <li>The board on the right only changes from what's read on screen; you can't move pieces on it (unless you use <b>✏️ Use custom layout</b> under the board, which pauses reading until you press Cancel). Still out of sync? <b>📷 Read board</b>, or <b>Use read board</b> when it's offered. If the yellow grid is off, click <b>🔄 Find board</b> (again if needed).</li>
       </ol>
     </details>
   </section>
@@ -84,6 +84,20 @@
         <div class="hand" id="handB"></div>
         <svg id="board"></svg>
         <div class="hand" id="handA"></div>
+      </div>
+    </div>
+    <div class="row center customRow">
+      <button id="customBtn" class="btn sm" title="Stop reading the screen and set up the board yourself">✏️ Use custom layout</button>
+    </div>
+    <div id="editBar" hidden>
+      <div class="editNote">⏸ Screen reading is paused. Pick a piece below and click tiles to place it (right-click clears a tile).
+        With ✋ Move, a legal move is played; anything else just moves the piece. Use + / − on the recruits.</div>
+      <div class="palette" id="palette"></div>
+      <div class="row center editBtns">
+        <div class="seg" id="stmSeg"><button data-stm="1">Blue to move</button><button data-stm="-1">Orange to move</button></div>
+        <button id="editStd" class="btn sm">Standard opening</button>
+        <button id="editClear" class="btn sm">Clear board</button>
+        <button id="editCancel" class="btn sm warn" title="Go back to reading the screen; the board is replaced by what's detected">✖ Cancel</button>
       </div>
     </div>
     <!-- Duolingo-style feedback banner -->

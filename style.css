@@ -106,6 +106,17 @@ main { display: grid; grid-template-columns: minmax(300px, 1fr) auto minmax(320p
 .hp .pm span { background: var(--ink); color: white; border-radius: 6px; font-size: 11px; width: 17px; text-align: center; cursor: pointer; }
 .palette { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; padding: 10px; background: var(--tile); border-radius: 18px; }
 .palette .erase { border-color: #aab4cc; font-size: 18px; }
+.palette { gap: 6px; }
+.palette .hp { cursor: pointer; width: 40px; height: 40px; }
+.palette .hp svg { width: 32px; height: 32px; }
+.palette .hp.on { box-shadow: 0 0 0 4px var(--gold); transform: translateY(-2px); }
+.palette .tool { border-color: #aab4cc; font-size: 20px; }
+.palette .sep { width: 2px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.customRow { margin-top: 12px; }
+.editNote { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #fff4c2; color: #5a4200; font-size: 13px; font-weight: 700; }
+.editBtns { margin-top: 10px; }
+.editing #board { cursor: pointer; }
+.editing .hand .hp { cursor: pointer; }
 
 /* Duolingo-style feedback banner */
 .feedback { display: flex; align-items: center; gap: 14px; margin: 16px -16px -18px; padding: 14px 18px; animation: up .25s ease; }

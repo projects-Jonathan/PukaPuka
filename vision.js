@@ -158,6 +158,9 @@ class Vision {
       // Popups/icons lower every fit at once, so they don't trigger a move; a real camera move
       // (the game zooms when a piece is selected) makes a new fit clearly better.
       const dist = (A, B) => Math.max(...A.map((p, i) => Math.hypot(p[0] - B[i][0], p[1] - B[i][1])));
+      // the kept grid must face the right way too (a turned grid reads orange pieces as blue)
+      const upright = this.orientQuad(this.corners, W, H, this.corners);
+      if (upright.some((p, i) => p !== this.corners[i])) { this.corners = upright; this.saveCorners(); this.updateH(); }
       const cur = this.templateScore(this.corners, tm, W, H);
       this.calibWhy += ', current ' + cur.toFixed(2); this.visibleScore = cur;
       if (best.score < cur + 0.06 || best.rank < RANK_MIN_MOVE || dist(quad, this.corners) < 0.012) { this.trackPending = null; return true; }
@@ -338,21 +341,21 @@ class Vision {
     return { quad: q, score: s };
   }
   // Pick which corner is "a1": same as the previous view, or columns pointing right / rows down.
+  // Which corner is the board's top-left (your side is on the left of the screen). While the board sits about
+  // upright on screen (within ~25 degrees), that decides it, which also undoes a flip left by a bad fit.
+  // When the camera swings further (the intro sweep), keep the orientation closest to the previous corners.
   orientQuad(q, W, H, prev) {
     const shifts = W === H ? [0, 1, 2, 3] : [0, 2];
-    let best = null;
-    for (const k of shifts) {
+    const cands = shifts.map(k => {
       const r = [0, 1, 2, 3].map(i => q[(i + k) % 4]);
-      let sc;
-      if (prev) sc = r.reduce((t, p, i) => t + Math.hypot(p[0] - prev[i][0], p[1] - prev[i][1]), 0);
-      else {
-        const cd = [r[1][0] + r[2][0] - r[0][0] - r[3][0], r[1][1] + r[2][1] - r[0][1] - r[3][1]];
-        const rd = [r[3][0] + r[2][0] - r[0][0] - r[1][0], r[3][1] + r[2][1] - r[0][1] - r[1][1]];
-        sc = -(cd[0] / Math.hypot(...cd) + rd[1] / Math.hypot(...rd));
-      }
-      if (!best || sc < best.sc) best = { sc, r };
-    }
-    return best.r;
+      const cd = [r[1][0] + r[2][0] - r[0][0] - r[3][0], r[1][1] + r[2][1] - r[0][1] - r[3][1]];   // along a row: should point right
+      const rd = [r[3][0] + r[2][0] - r[0][0] - r[1][0], r[3][1] + r[2][1] - r[0][1] - r[1][1]];   // down a column: should point down
+      const screen = -(cd[0] / Math.hypot(...cd) + rd[1] / Math.hypot(...rd));                   // -2 = upright
+      const near = prev ? r.reduce((t, p, i) => t + Math.hypot(p[0] - prev[i][0], p[1] - prev[i][1]), 0) : 0;
+      return { r, screen, near };
+    }).sort((a, b) => a.screen - b.screen);
+    if (!prev || cands[0].screen < -1.8) return cands[0].r;   // -2 = upright; -1.8 is ~25 degrees off
+    return cands.reduce((a, b) => b.near < a.near ? b : a).r;
   }
 
   // ---------- capture ----------
