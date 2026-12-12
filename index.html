@@ -9,33 +9,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand"><span class="logo">🐢</span><div><h1>Puka Puka Coach</h1><div class="sub">Best-move guide for Puka Puka Fight</div></div></div>
-  <div class="hgroup">
-    <label class="field">Board
-      <select id="sizeSel">
-        <option value="4x3">4 × 3 (standard)</option>
-        <option value="4x4">4 × 4</option>
-        <option value="custom">Custom…</option>
-      </select>
-    </label>
-    <span id="customSize" class="field" hidden>
-      <input id="colsIn" type="number" min="3" max="6" value="4"> cols ×
-      <input id="rowsIn" type="number" min="3" max="5" value="4"> rows
-      <button id="applySize" class="btn sm">Apply</button>
-    </span>
-    <label class="field">Think
-      <select id="timeSel">
-        <option value="700">0.7 s</option>
-        <option value="1500" selected>1.5 s</option>
-        <option value="3000">3 s</option>
-        <option value="6000">6 s</option>
-        <option value="12000">12 s</option>
-      </select>
-    </label>
-    <label class="toggle" title="Never suggest a move that repeats a position (a draw), even if it's slightly worse"><input type="checkbox" id="avoidDrawChk"><span></span> Avoid draws</label>
-  </div>
-</header>
 
 <main>
   <!-- ============ Screen capture ============ -->
@@ -59,6 +32,30 @@
         <button id="calBtn" class="btn sm" disabled title="Look for the board again (click again if the yellow grid is off)">🔄 Find board</button>
         <button id="acceptReadBtn" class="btn sm warn" hidden title="Replace the board on the right with what the camera reads">Use read board</button>
       </div>
+    </div>
+    <div class="row settings">
+    <label class="field">Board
+      <select id="sizeSel">
+        <option value="4x3">4 × 3 (standard)</option>
+        <option value="4x4">4 × 4</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </label>
+    <span id="customSize" class="field" hidden>
+      <input id="colsIn" type="number" min="3" max="6" value="4"> cols ×
+      <input id="rowsIn" type="number" min="3" max="5" value="4"> rows
+      <button id="applySize" class="btn sm">Apply</button>
+    </span>
+    <label class="field">Think
+      <select id="timeSel">
+        <option value="700">0.7 s</option>
+        <option value="1500" selected>1.5 s</option>
+        <option value="3000">3 s</option>
+        <option value="6000">6 s</option>
+        <option value="12000">12 s</option>
+      </select>
+    </label>
+    <label class="toggle" title="Never suggest a move that repeats a position (a draw), even if it's slightly worse"><input type="checkbox" id="avoidDrawChk"><span></span> Avoid draws</label>
     </div>
     <div id="visionStatus" class="status"></div>
     <canvas id="rectified" width="200" height="160" hidden></canvas>
